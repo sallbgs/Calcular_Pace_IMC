@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Pace</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 700px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.8rem;
+    }
+
+    p {
+      margin-top: 0;
+      color: #94a3b8;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+
+    .tab {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 14px;
+      cursor: pointer;
+      background: #1e293b;
+      color: #f8fafc;
+    }
+
+    .tab.active {
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      color: #052e16;
+      font-weight: bold;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      color: #cbd5e1;
+    }
+
+    input {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #020617;
+      color: #f8fafc;
+      outline: none;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 6px;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      color: #052e16;
+      font-weight: bold;
+      font-size: 1rem;
+    }
+
+    .result {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      color: #dcfce7;
+      min-height: 50px;
+    }
+
+    .error {
+      background: rgba(248, 113, 113, 0.14);
+      border-color: rgba(248, 113, 113, 0.25);
+      color: #fee2e2;
+    }
+
+    .link {
+      display: inline-block;
+      margin-top: 10px;
+      color: #7dd3fc;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🏃‍♂️ Calculadora de Pace</h1>
+    <p>Calcule pace, tempo total ou distância de forma visual.</p>
+
+    <a class="link" href="imc.html">Ir para a calculadora de IMC</a>
+
+    <div class="tabs">
+      <button class="tab active" data-mode="1">1 - Pace</button>
+      <button class="tab" data-mode="2">2 - Tempo Total</button>
+      <button class="tab" data-mode="3">3 - Distância</button>
+    </div>
+
+    <div class="field">
+      <label id="label-main">Tempo total (mm:ss ou hh:mm:ss)</label>
+      <input id="input-a" placeholder="Ex.: 35:20" />
+    </div>
+
+    <div class="field">
+      <label id="label-second">Distância percorrida (km)</label>
+      <input id="input-b" placeholder="Ex.: 10" />
+    </div>
+
+    <button id="btn-calc">Calcular</button>
+
+    <div id="result" class="result">Escolha um modo e preencha os campos.</div>
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll(".tab");
+    const btnCalc = document.getElementById("btn-calc");
+    const resultBox = document.getElementById("result");
+    const labelMain = document.getElementById("label-main");
+    const labelSecond = document.getElementById("label-second");
+    const inputA = document.getElementById("input-a");
+    const inputB = document.getElementById("input-b");
+
+    let mode = "1";
+
+    function tempoParaSegundos(tempoStr) {
+      const partes = tempoStr.split(":").map(Number);
+      if (partes.length === 2) return partes[0] * 60 + partes[1];
+      if (partes.length === 3) return partes[0] * 3600 + partes[1] * 60 + partes[2];
+      throw new Error("Formato inválido. Use mm:ss ou hh:mm:ss");
+    }
+
+    function segundosParaTempo(segundos) {
+      const total = Math.round(segundos);
+      const horas = Math.floor(total / 3600);
+      const minutos = Math.floor((total % 3600) / 60);
+      const segs = total % 60;
+      return horas > 0
+        ? `${String(horas).padStart(2, "0")}:${String(minutos).padStart(2, "0")}:${String(segs).padStart(2, "0")}`
+        : `${String(minutos).padStart(2, "0")}:${String(segs).padStart(2, "0")}`;
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      tabs.forEach(tab => tab.classList.toggle("active", tab.dataset.mode === mode));
+
+      if (mode === "1") {
+        labelMain.textContent = "Tempo total (mm:ss ou hh:mm:ss)";
+        labelSecond.textContent = "Distância percorrida (km)";
+        inputA.placeholder = "Ex.: 35:20";
+        inputB.placeholder = "Ex.: 10";
+      } else if (mode === "2") {
+        labelMain.textContent = "Pace alvo (mm:ss por km)";
+        labelSecond.textContent = "Distância da prova (km)";
+        inputA.placeholder = "Ex.: 05:00";
+        inputB.placeholder = "Ex.: 42.195";
+      } else {
+        labelMain.textContent = "Tempo total (mm:ss ou hh:mm:ss)";
+        labelSecond.textContent = "Pace médio (mm:ss por km)";
+        inputA.placeholder = "Ex.: 1:20:15";
+        inputB.placeholder = "Ex.: 05:00";
+      }
+
+      resultBox.className = "result";
+      resultBox.textContent = "Escolha um modo e preencha os campos.";
+    }
+
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => setMode(tab.dataset.mode));
+    });
+
+    btnCalc.addEventListener("click", () => {
+      try {
+        const valorA = inputA.value.trim();
+        const valorB = inputB.value.trim();
+
+        if (!valorA || !valorB) {
+          throw new Error("Preencha os dois campos.");
+        }
+
+        if (mode === "1") {
+          const segTotal = tempoParaSegundos(valorA);
+          const dist = Number(valorB);
+          if (!Number.isFinite(dist) || dist <= 0) throw new Error("Distância inválida.");
+          const paceSeg = segTotal / dist;
+          resultBox.className = "result";
+          resultBox.textContent = `✅ Seu pace médio é: ${segundosParaTempo(paceSeg)} /km`;
+        } else if (mode === "2") {
+          const segPorKm = tempoParaSegundos(valorA);
+          const dist = Number(valorB);
+          if (!Number.isFinite(dist) || dist <= 0) throw new Error("Distância inválida.");
+          const segTotal = segPorKm * dist;
+          resultBox.className = "result";
+          resultBox.textContent = `✅ Tempo previsto: ${segundosParaTempo(segTotal)}`;
+        } else {
+          const segTotal = tempoParaSegundos(valorA);
+          const segPorKm = tempoParaSegundos(valorB);
+          const dist = segTotal / segPorKm;
+          resultBox.className = "result";
+          resultBox.textContent = `✅ Distância percorrida: ${dist.toFixed(2)} km`;
+        }
+      } catch (e) {
+        resultBox.className = "result error";
+        resultBox.textContent = `❌ Erro: ${e.message}`;
+      }
+    });
+
+    setMode(mode);
+  </script>
+</body>
+</html>
+</body>
+</html>
